@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>iWOn Traya — AI Social Platform</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#f59e0b">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Inter',sans-serif}
+html,body{width:100%;height:100%;scroll-behavior:smooth}
+body{
+  background:url('./bg.png') no-repeat center/cover fixed;
+  color:#111827;
+}
+body::before{content:"";position:fixed;inset:0;background:rgba(0,0,0,.15);z-index:-1;}
+
+header{
+  position:sticky;top:0;z-index:50;
+  background:rgba(255,255,255,.7);
+  backdrop-filter:blur(12px);
+  border-bottom:1px solid rgba(0,0,0,.08);
+}
+.header{
+  max-width:1200px;margin:auto;padding:14px 20px;
+  display:flex;justify-content:space-between;align-items:center;
+}
+.logo{font-size:22px;font-weight:800;color:#f59e0b}
+.logo span{color:#111827}
+.search{padding:8px 16px;border-radius:999px;border:1px solid #e5e7eb}
+.actions{display:flex;gap:10px}
+.badge{
+  padding:6px 14px;border-radius:999px;
+  background:#eef2ff;color:#4f46e5;
+  font-size:13px;cursor:pointer;
+  transition:.3s;
+}
+.badge:active{transform:scale(.9)}
+
+.container{max-width:1200px;margin:20px auto;padding:0 15px}
+.grid{display:grid;grid-template-columns:1fr 1.2fr .9fr;gap:20px}
+@media(max-width:900px){
+  .grid{grid-template-columns:1fr}
+  header .search{display:none}
+}
+
+.card{
+  background:rgba(255,255,255,.9);
+  backdrop-filter:blur(14px);
+  border-radius:20px;padding:16px;
+  box-shadow:0 10px 25px rgba(0,0,0,.1);
+  animation:fade .5s ease;
+}
+@keyframes fade{from{opacity:0;transform:translateY(15px)}to{opacity:1;transform:none}}
+
+.feed{display:flex;flex-direction:column;gap:14px}
+.post{
+  background:#fff;border-radius:16px;padding:12px;
+  animation:fade .4s ease;
+}
+.post img{width:100%;border-radius:12px;margin:8px 0}
+.meta{display:flex;justify-content:space-between;font-size:13px;color:#6b7280}
+.actions-row{display:flex;gap:18px;font-size:14px;margin-top:8px;cursor:pointer}
+.actions-row span{transition:.2s}
+.actions-row span:active{transform:scale(.85)}
+
+.ai-box{border:1px dashed #93c5fd;border-radius:16px;padding:14px;background:#f8fbff}
+.ai-box textarea{width:100%;height:90px;border-radius:12px;border:1px solid #e5e7eb;padding:10px;margin:8px 0}
+.ai-result{margin-top:10px;background:#111827;color:#e5e7eb;border-radius:14px;padding:14px;min-height:90px;white-space:pre-wrap}
+
+.btn{
+  padding:12px;border-radius:14px;border:1px solid #e5e7eb;
+  background:#fff;font-weight:600;cursor:pointer;
+  transition:.25s;
+}
+.btn:active{transform:scale(.95)}
+.btn.ai{background:#eef2ff;color:#4f46e5}
+.plus{
+  width:60px;height:60px;border-radius:50%;
+  background:linear-gradient(135deg,#f59e0b,#fb923c);
+  color:#fff;font-size:28px;border:none;margin:auto;
+  cursor:pointer;transition:.3s;
+}
+.plus:active{transform:scale(.9)}
+
+footer{text-align:center;color:#6b7280;padding:25px 0}
+
+/* Auth modal */
+#authModal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:999;align-items:center;justify-content:center;}
+#authModal .box{background:#fff;padding:25px;border-radius:16px;width:320px;animation:fade .4s ease;}
+#authModal input{width:100%;margin:8px 0;padding:10px;}
+</style>
+</head>
+<body>
+
+<!-- 🔐 Auth Modal -->
+<div id="authModal">
+  <div class="box">
+    <h3 id="authTitle">Login</h3>
+    <input id="authName" placeholder="Name" style="display:none">
+    <input id="authEmail" placeholder="Email">
+    <input id="authPass" type="password" placeholder="Password">
+    <button class="btn ai" onclick="submitAuth()">Submit</button>
+    <p style="text-align:center;cursor:pointer;color:blue" onclick="toggleAuth()">Switch to Signup</p>
+    <button class="btn" onclick="closeAuth()">Close</button>
+  </div>
+</div>
+
+<header>
+  <div class="header">
+    <div class="logo">🐪 <span>iWOn Traya</span></div>
+    <input class="search" placeholder="Search stories, AI, creators...">
+    <div class="actions">
+      <div class="badge">EN</div>
+      <div class="badge" id="authBtn" onclick="handleAuth()">Login</div>
+    </div>
+  </div>
+</header>
+
+<div class="container">
+<div class="grid">
+
+<!-- FEED -->
+<div class="card">
+<h3>🏰 Darbar Feed</h3>
+<div class="feed" id="feed"></div>
+</div>
+
+<!-- AI -->
+<div class="card">
+<h3>🤖 AI Mahal</h3>
+<div class="ai-box">
+<select class="search" id="lang">
+<option>Hindi</option><option>English</option><option>Gujarati</option><option>Marwadi</option>
+</select>
+<button onclick="generateAI()">Generate with iWOn AI</button>
+<textarea id="prompt" placeholder="Example: Chandrayaan mission ki kahani..."></textarea>
+<button class="btn ai" onclick="generateAI()">✨ Generate with iWOn AI</button>
+<div id="aiResult" class="ai-result">AI output will appear here...</div>
+</div>
+</div>
+
+<!-- CREATE -->
+<div class="card">
+<h3>➕ Create Ri Jagah</h3>
+<textarea id="postText" placeholder="What's on your mind?" style="width:100%;height:80px;border-radius:12px;padding:10px;border:1px solid #e5e7eb"></textarea>
+<input type="file" id="photoInput" style="display:none" accept="image/*">
+<button class="btn" onclick="photoInput.click()">📸 Upload Photo</button>
+<button class="btn ai" onclick="createTextPost()">🚀 Post</button>
+<button class="plus">+</button>
+<hr style="margin:15px 0">
+<div><b>💰 Earnings:</b> ₹<span id="earnings">0</span></div>
+</div>
+
+</div>
+</div>
+
+<footer>© 2025 iWOn Traya · Powered by iWOn</footer>
+
+<script>
+const API="http://localhost:5000";
+let authMode="login";
+
+// 🔐 Auth
+function handleAuth(){
+  const t=localStorage.getItem("token");
+  if(t){localStorage.removeItem("token");location.reload();}
+  else openAuth();
+}
+function openAuth(){authModal.style.display="flex"}
+function closeAuth(){authModal.style.display="none"}
+function toggleAuth(){
+  authMode=authMode==="login"?"signup":"login";
+  authTitle.innerText=authMode==="login"?"Login":"Signup";
+  authName.style.display=authMode==="signup"?"block":"none";
+}
+async function submitAuth(){
+  const name=authName.value,email=authEmail.value,pass=authPass.value;
+  const url=authMode==="login"?API+"/api/auth/login":API+"/api/auth/register";
+  const body=authMode==="login"?{email,password:pass}:{name,email,password:pass};
+  const r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+  const d=await r.json();
+  if(d.token){localStorage.setItem("token",d.token);location.reload();}
+  else alert(d.error||d.msg||"Auth failed");
+}
+
+// 🤖 AI
+async function generateAI(){
+  if(!prompt.value.trim()) return alert("Prompt likho");
+  aiResult.innerText="Generating...";
+  const token=localStorage.getItem("token");
+  const r=await fetch(API+"/api/ai/generate",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({prompt:prompt.value,lang:lang.value})});
+  const d=await r.json();
+  aiResult.innerText=d.text||d.error||"AI error";
+}
+
+// 📝 Text Post
+async function createTextPost(){
+  const text=postText.value.trim();
+  if(!text) return alert("Post likho");
+  const token=localStorage.getItem("token");
+  const r=await fetch(API+"/api/posts",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({text})});
+  if(r.ok){postText.value="";loadFeed();} else alert("Post failed");
+}
+
+// 📸 Image Upload
+photoInput.addEventListener("change",async ()=>{
+  const file=photoInput.files[0];
+  if(!file) return;
+  const caption=prompt("Caption:");
+  const token=localStorage.getItem("token");
+  const f=new FormData();
+  f.append("image",file);
+  f.append("text",caption||"");
+  const r=await fetch(API+"/api/upload",{method:"POST",headers:{"Authorization":"Bearer "+token},body:f});
+  if(r.ok) loadFeed(); else alert("Upload failed");
+});
+
+// 📰 Feed
+async function loadFeed(){
+  const r=await fetch(API+"/api/posts");
+  const posts=await r.json();
+  feed.innerHTML="";
+  posts.forEach(p=>{
+    const d=document.createElement("div");
+    d.className="post";
+    d.innerHTML=`
+      <b>${p.user?.name||"User"}</b>
+      ${p.image?`<img src="${API}${p.image}">`:""}
+      <p>${p.text||""}</p>
+      <div class="actions-row">
+        <span onclick="likePost('${p._id}')">❤️ ${p.likes?.length||0}</span>
+        <span onclick="commentPost('${p._id}')">💬 ${p.comments?.length||0}</span>
+        <span onclick="followUser('${p.user?._id}')">➕ Follow</span>
+      </div>`;
+    feed.appendChild(d);
+  });
+}
+
+// ❤️ Like
+async function likePost(id){
+  const token=localStorage.getItem("token");
+  await fetch(API+"/api/posts/"+id+"/like",{method:"POST",headers:{"Authorization":"Bearer "+token}});
+  loadFeed();
+}
+// 💬 Comment
+async function commentPost(id){
+  const c=prompt("Comment:");
+  if(!c) return;
+  const token=localStorage.getItem("token");
+  await fetch(API+"/api/posts/"+id+"/comment",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({text:c})});
+  loadFeed();
+}
+// ➕ Follow
+async function followUser(id){
+  const token=localStorage.getItem("token");
+  await fetch(API+"/api/follow",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({targetId:id})});
+  alert("Followed/Unfollowed");
+}
+
+// 💰 Earnings
+async function loadEarnings(){
+  try{
+    const token=localStorage.getItem("token");
+    const r=await fetch(API+"/api/earnings",{headers:{"Authorization":"Bearer "+token}});
+    const d=await r.json();
+    earnings.innerText=d.amount||0;
+  }catch{earnings.innerText="0";}
+}
+
+if(localStorage.getItem("token")) authBtn.innerText="Logout";
+loadFeed();
+loadEarnings();
+async function generateAI(){
+  const p = document.getElementById("prompt").value;
+  const l = document.getElementById("lang").value;
+  const out = document.getElementById("aiResult");
+
+  if(!p.trim()) return alert("Prompt likho");
+
+  out.innerText = "Generating...";
+
+  try{
+    const r = await fetch(API + "/api/ai", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ prompt: p, lang: l })
+    });
+
+    const d = await r.json();
+    out.innerText = d.text || d.error || "AI error";
+  }catch(e){
+    out.innerText = "Server error!";
+  }
+}
+</script>
+</body>
+</html>
